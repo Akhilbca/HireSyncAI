@@ -1,0 +1,183 @@
+CREATE DATABASE IF NOT EXISTS hire_sync CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE hire_sync;
+
+CREATE TABLE IF NOT EXISTS roles (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(50) NOT NULL UNIQUE,
+  description VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS departments (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  code VARCHAR(20) NOT NULL UNIQUE,
+  head_user_id INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  role_id INT UNSIGNED NOT NULL,
+  department_id INT UNSIGNED NULL,
+  first_name VARCHAR(100) NOT NULL,
+  last_name VARCHAR(100) NOT NULL,
+  email VARCHAR(191) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  phone VARCHAR(30) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  last_login_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  expires_at DATETIME NOT NULL,
+  used_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  department_id INT UNSIGNED NOT NULL,
+  created_by INT UNSIGNED NOT NULL,
+  location VARCHAR(255) NULL,
+  employment_type VARCHAR(50) NOT NULL,
+  description TEXT NULL,
+  salary_min DECIMAL(12,2) NULL,
+  salary_max DECIMAL(12,2) NULL,
+  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
+  required_experience_years INT UNSIGNED NOT NULL DEFAULT 0,
+  qualifications TEXT NULL,
+  vacancies INT UNSIGNED NOT NULL DEFAULT 1,
+  status VARCHAR(20) NOT NULL DEFAULT 'Draft',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS job_skills (
+  job_id INT UNSIGNED NOT NULL,
+  skill_name VARCHAR(100) NOT NULL,
+  is_required BOOLEAN NOT NULL DEFAULT TRUE,
+  weight DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+  PRIMARY KEY (job_id, skill_name)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS candidates (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(200) NOT NULL,
+  email VARCHAR(191) NOT NULL UNIQUE,
+  phone VARCHAR(30) NULL,
+  location VARCHAR(255) NULL,
+  education TEXT NULL,
+  experience_years INT UNSIGNED NOT NULL DEFAULT 0,
+  previous_employment TEXT NULL,
+  source VARCHAR(100) NOT NULL DEFAULT 'Direct',
+  created_by INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS candidate_skills (
+  candidate_id INT UNSIGNED NOT NULL,
+  skill_name VARCHAR(100) NOT NULL,
+  proficiency VARCHAR(20) NOT NULL,
+  years_experience DECIMAL(5,1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (candidate_id, skill_name)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS resumes (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  candidate_id INT UNSIGNED NULL,
+  original_filename VARCHAR(255) NOT NULL,
+  storage_path VARCHAR(1000) NOT NULL,
+  mime_type VARCHAR(100) NOT NULL,
+  file_size_bytes BIGINT UNSIGNED NOT NULL,
+  checksum_sha256 CHAR(64) NOT NULL UNIQUE,
+  processing_status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+  extracted_json TEXT NULL,
+  error_message TEXT NULL,
+  uploaded_by INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS applications (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  job_id INT UNSIGNED NOT NULL,
+  candidate_id INT UNSIGNED NOT NULL,
+  stage VARCHAR(20) NOT NULL DEFAULT 'Applied',
+  match_score DECIMAL(5,2) NULL,
+  applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL,
+  UNIQUE KEY uq_application_job_candidate (job_id, candidate_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS application_history (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL,
+  from_stage VARCHAR(20) NULL,
+  to_stage VARCHAR(20) NOT NULL,
+  changed_by INT UNSIGNED NULL,
+  note TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS recruiter_notes (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL,
+  author_id INT UNSIGNED NOT NULL,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS interviews (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  application_id INT UNSIGNED NOT NULL,
+  interviewer_id INT UNSIGNED NOT NULL,
+  scheduled_at DATETIME NOT NULL,
+  duration_minutes INT UNSIGNED NOT NULL DEFAULT 60,
+  interview_type VARCHAR(30) NOT NULL DEFAULT 'Video',
+  meeting_link VARCHAR(1000) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'Scheduled',
+  created_by INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS interview_feedback (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  interview_id INT UNSIGNED NOT NULL,
+  submitted_by INT UNSIGNED NOT NULL,
+  rating TINYINT UNSIGNED NOT NULL,
+  recommendation VARCHAR(20) NULL,
+  comments TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  action VARCHAR(100) NOT NULL,
+  entity_type VARCHAR(100) NULL,
+  entity_id VARCHAR(100) NULL,
+  ip_address VARCHAR(45) NULL,
+  user_agent VARCHAR(500) NULL,
+  metadata TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO roles (name, description) VALUES
+  ('HR Admin', 'System administrator for hiring operations'),
+  ('Recruiter', 'Creates jobs and manages candidates'),
+  ('Hiring Manager', 'Reviews applications and interviews'),
+  ('Employee', 'Standard employee account');
+
+INSERT IGNORE INTO departments (name, code) VALUES
+  ('Engineering', 'ENG'),
+  ('Human Resources', 'HR');
