@@ -1,0 +1,18 @@
+
+# HireSyncAI
+
+AI-Powered Recruitment Assistant
+
+## Project Structure
+
+- backend: Backend application
+- frontend: Frontend application
+- mobile: Mobile application
+- config: Configuration files
+
+## Technologies
+
+- Python
+- JavaScript
+- Node.js
+- MySQL
